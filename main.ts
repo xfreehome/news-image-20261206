@@ -116,17 +116,28 @@ if (raw.length !== expected) {
 }
 
 // Competition limit: the submitted PNG must stay under 1 MiB.
+// Guard reports the size against the limit so a near-limit file is
+// visible in the log, not just a pass/fail.
 const MAX_BYTES = 1024 * 1024;
 if (data.length >= MAX_BYTES) {
   fail(`entry.png is ${data.length} bytes, over the 1 MiB limit`);
 }
+const sizePct = ((data.length / MAX_BYTES) * 100).toFixed(1);
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT, data);
 // Verify the copy: re-read what was written and compare bytes, so a
-// silent short write can never pass as a valid entry.
+// silent short write can never pass as a valid entry. Check the length
+// first (catches truncation outright), then the full byte comparison.
 const written = readFileSync(OUT);
+if (written.length !== data.length) {
+  fail(
+    `written copy is ${written.length} bytes, expected ${data.length}`,
+  );
+}
 if (!written.equals(data)) {
   fail("written copy differs from entry.png");
 }
-console.log(`wrote ${OUT} (${data.length} bytes, byte-identical)`);
+console.log(
+  `wrote ${OUT} (${data.length} bytes, ${sizePct}% of 1 MiB limit, byte-identical)`,
+);
